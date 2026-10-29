@@ -8,48 +8,48 @@
 # Paramify main application endpoint (recommend DNS entry and SSL cert)
 services:
   paramify:
-    type: LoadBalancer  # optionally ClusterIP or NodePort (NOTE: For ALB see "ingresses" below)
-    annotations:
-      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: "arn:aws:acm:<region>:<account_id>:certificate/<guid>"  # replace with your SSL cert
-      service.beta.kubernetes.io/aws-load-balancer-ssl-ports: http
-      service.beta.kubernetes.io/aws-load-balancer-backend-protocol: https
-      service.beta.kubernetes.io/load-balancer-source-ranges: "192.168.0.1/32"  # replace with your IP addresses, or remove for public access
+    type: ClusterIP  # optionally NodePort or LoadBalancer (NOTE: For ALB see "ingresses" below)
+#    annotations:  # LoadBalancer creating Classic ELB doesn't support TLS to pod, recommend using Ingress instead
+#      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: "arn:aws:acm:<region>:<account_id>:certificate/<guid>"  # replace with your SSL cert
+#      service.beta.kubernetes.io/aws-load-balancer-ssl-ports: http
+#      service.beta.kubernetes.io/aws-load-balancer-backend-protocol: http
+#      service.beta.kubernetes.io/load-balancer-source-ranges: "192.168.0.1/32"  # replace with your IP addresses, or remove for public access
     ports:
       http:
-        nodePort: null  # set preferred port (30000-32767) or null to autoassign
-        port: 443
+        nodePort: 30000  # set preferred port (30000-32767) or null to autoassign
 
 # To optionally use an ALB, set above service type to ClusterIP and comment out all service annotations, then uncomment the following and customize
-# ingresses:
-#   paramify:
-#     enabled: true
-#     ingressClassName: "alb"
-#     annotations:
-#       kubernetes.io/ingress.class: "alb"
-#       alb.ingress.kubernetes.io/load-balancer-name: "paramify-alb"
-#       alb.ingress.kubernetes.io/scheme: "internet-facing"  # or "internal"
-#       alb.ingress.kubernetes.io/target-type: "ip"
-#       alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
-#       alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:<region>:<account_id>:certificate/<guid>"  # replace with your SSL cert
-#       alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04  # specify desired ssl policy
-#       alb.ingress.kubernetes.io/healthcheck-path: /health-check
-#       alb.ingress.kubernetes.io/healthcheck-port: traffic-port
-#       alb.ingress.kubernetes.io/healthcheck-protocol: HTTPS
-#       alb.ingress.kubernetes.io/healthcheck-interval-seconds: "10"
-#       alb.ingress.kubernetes.io/backend-protocol: HTTPS
-#       alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=180
-#     hosts:
-#     - host: 'paramify.mycompany.com'
-#       paths:
-#       - path: /
-#         pathType: Prefix
-#         service:
-#           name: paramify
-#           port: 3000
-#     # tls:
-#     # - hosts:
-#     #   - 'paramify.mycompany.com'
-#     #   secretName: paramify-app-tls
+ingresses:
+  paramify:
+    enabled: true
+    ingressClassName: "alb"
+    annotations:
+      kubernetes.io/ingress.class: "alb"
+      alb.ingress.kubernetes.io/load-balancer-name: "paramify-alb"
+      alb.ingress.kubernetes.io/scheme: "internet-facing"  # or "internal"
+      alb.ingress.kubernetes.io/target-type: "ip"
+      alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+      alb.ingress.kubernetes.io/ssl-redirect: "443"
+      alb.ingress.kubernetes.io/certificate-arn: "arn:aws:acm:<region>:<account_id>:certificate/<guid>"  # replace with your SSL cert
+      alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-FIPS-2023-04  # specify desired ssl policy
+      alb.ingress.kubernetes.io/healthcheck-path: /health-check
+      alb.ingress.kubernetes.io/healthcheck-port: traffic-port
+      alb.ingress.kubernetes.io/healthcheck-protocol: HTTPS
+      alb.ingress.kubernetes.io/healthcheck-interval-seconds: "10"
+      alb.ingress.kubernetes.io/backend-protocol: HTTPS
+      alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=300
+    hosts:
+    - host: 'paramify.mycompany.com'
+      paths:
+      - path: /
+        pathType: Prefix
+        service:
+          name: paramify
+          port: 3000
+    # tls:
+    # - hosts:
+    #   - 'paramify.mycompany.com'
+    #   secretName: paramify-app-tls
 
 apps:
   admission:
